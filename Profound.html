@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Design for Profound — Designing the Generative Layer</title>
+
+  <!-- Google Fonts: Syne (display/headlines) + IBM Plex Sans (body/systems) + IBM Plex Mono (data) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@300;400;500&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       DESIGN TOKENS — Color, Type, Spacing, Motion
+       Philosophy: Bloomberg Terminal meets Linear meets Institutional Research
+       ============================================================ */
+
+    :root {
+      /* Color System */
+      --bg-base:       #080808;   /* Near-absolute black — depth without pure void */
+      --bg-surface:    #0F0F0F;   /* Elevated surface */
+      --bg-raised:     #141414;   /* Cards, panels */
+      --bg-border:     #1C1C1C;   /* Structural lines */
+      --bg-subtle:     #222222;   /* Hover states */
+
+      --text-primary:  #ECEAE3;   /* Off-white — warm, not harsh */
+      --text-secondary:#7A7874;   /* Subdued — commentary, labels */
+      --text-tertiary: #3D3B38;   /* Ghost — dividers, filler */
+
+      --accent:        #C8FF00;   /* Electric yellow-green — used for signal ONLY */
+      --accent-dim:    rgba(200, 255, 0, 0.08);
+      --accent-border: rgba(200, 255, 0, 0.2);
+
+      /* Typography Scale */
+      --font-display: 'Syne', sans-serif;
+      --font-body:    'IBM Plex Sans', sans-serif;
+      --font-mono:    'IBM Plex Mono', monospace;
+
+      /* Grid */
+      --max-width: 1200px;
+      --gutter:    clamp(24px, 5vw, 80px);
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --duration: 0.6s;
+    }
+
+    /* ============================================================
+       RESET + BASE
+       ============================================================ */
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+
+    body { overflow-x: hidden; }
+
+    ::selection { background: var(--accent); color: var(--bg-base); }
+
+    /* ============================================================
+       LAYOUT UTILITIES
+       ============================================================ */
+
+    .container {
+      width: 100%;
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px; /* 1px gap creates structural line effect */
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+    }
+
+    /* Structural hairline divider */
+    .rule {
+      height: 1px;
+      background: var(--bg-border);
+      width: 100%;
+    }
+
+    /* ============================================================
+       ANIMATION — Fade + Slide Up on Scroll
+       ============================================================ */
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity var(--duration) var(--ease-out),
+                  transform var(--duration) var(--ease-out);
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Staggered children */
+    .stagger > * { transition-delay: calc(var(--i, 0) * 80ms); }
+
+    /* ============================================================
+       NAVIGATION
+       ============================================================ */
+
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--bg-border);
+      background: rgba(8, 8, 8, 0.92);
+      backdrop-filter: blur(8px);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      text-decoration: none;
+    }
+
+    .nav-logo .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--text-primary); }
+
+    /* ============================================================
+       SECTION 1: HERO
+       ============================================================ */
+
+    #hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-top: 52px; /* nav offset */
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Fine grid overlay — structural atmosphere */
+    #hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--bg-border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-border) 1px, transparent 1px);
+      background-size: 80px 80px;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    /* Faint accent glow — bottom-left, used sparingly */
+    #hero::after {
+      content: '';
+      position: absolute;
+      bottom: -200px; left: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(ellipse, rgba(200,255,0,0.04) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      padding: 100px 0 80px;
+    }
+
+    .hero-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-label::before {
+      content: '';
+      display: block;
+      width: 24px; height: 1px;
+      background: var(--accent);
+    }
+
+    .hero-headline {
+      font-family: var(--font-display);
+      font-size: clamp(52px, 9vw, 128px);
+      font-weight: 800;
+      line-height: 0.92;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      max-width: 10ch;
+      margin-bottom: 40px;
+    }
+
+    .hero-subheadline {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 2.5vw, 26px);
+      font-weight: 400;
+      color: var(--text-secondary);
+      margin-bottom: 28px;
+      max-width: 38ch;
+      line-height: 1.3;
+    }
+
+    .hero-body {
+      font-size: 15px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      max-width: 52ch;
+      line-height: 1.7;
+      margin-bottom: 52px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--bg-base);
+      background: var(--accent);
+      padding: 14px 28px;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .cta-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    .cta-btn svg {
+      width: 14px; height: 14px;
+      transition: transform 0.2s;
+    }
+
+    .cta-btn:hover svg { transform: translateX(3px); }
+
+    .hero-meta {
+      border-top: 1px solid var(--bg-border);
+      padding-top: 32px;
+      display: flex;
+      gap: 48px;
+    }
+
+    .hero-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hero-stat-value {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .hero-stat-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    /* ============================================================
+       SECTION 2: THE OPPORTUNITY
+       ============================================================ */
+
+    #opportunity {
+      padding: 120px 0;
+      border-top: 1px solid var(--bg-border);
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 64px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .section-label span { color: var(--accent); }
+
+    .opportunity-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--bg-border);
+    }
+
+    .opp-item {
+      padding: 48px 40px;
+      border-right: 1px solid var(--bg-border);
+      border-bottom: 1px solid var(--bg-border);
+      position: relative;
+      transition: background 0.3s;
+    }
+
+    .opp-item:hover { background: var(--bg-surface); }
+
+    .opp-item:nth-child(2n) { border-right: none; }
+    .opp-item:nth-child(3),
+    .opp-item:nth-child(4) { border-bottom: none; }
+
+    .opp-number {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--text-tertiary);
+      margin-bottom: 24px;
+    }
+
+    .opp-headline {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 3vw, 34px);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+      padding-bottom: 2px; /* prevent descender clipping */
+      overflow: visible;
+    }
+
+    .opp-body {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .opp-item.accent-item .opp-headline { color: var(--accent); }
+
+    /* ============================================================
+       SECTION 3: VISUAL PHILOSOPHY
+       ============================================================ */
+
+    #philosophy {
+      padding: 120px 0;
+      border-top: 1px solid var(--bg-border);
+    }
+
+    .philosophy-split {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 80px;
+      align-items: start;
+    }
+
+    .philosophy-left {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .philosophy-title {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 5vw, 64px);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+    }
+
+    .philosophy-title em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .philosophy-desc {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 36ch;
+    }
+
+    .principles-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border: 1px solid var(--bg-border);
+    }
+
+    .principle {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      border-bottom: 1px solid var(--bg-border);
+      transition: background 0.25s;
+    }
+
+    .principle:last-child { border-bottom: none; }
+    .principle:hover { background: var(--bg-surface); }
+
+    .principle-tag {
+      padding: 28px 24px;
+      border-right: 1px solid var(--bg-border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+    }
+
+    .principle-text {
+      padding: 28px 32px;
+    }
+
+    .principle-name {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-primary);
+    }
+
+    .principle-desc {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ============================================================
+       SECTION 4: THE VISUAL SYSTEM
+       ============================================================ */
+
+    #system {
+      padding: 120px 0;
+      border-top: 1px solid var(--bg-border);
+    }
+
+    .system-intro {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      margin-bottom: 80px;
+      align-items: end;
+    }
+
+    .system-intro-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.5vw, 60px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 0.95;
+    }
+
+    .system-intro-desc {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    /* Color System Display */
+    .color-system {
+      display: flex;
+      gap: 0;
+      border: 1px solid var(--bg-border);
+      margin-bottom: 2px;
+    }
+
+    .color-swatch {
+      flex: 1;
+      height: 64px;
+      position: relative;
+    }
+
+    .color-swatch .swatch-label {
+      position: absolute;
+      bottom: 8px; left: 12px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* Typography specimen */
+    .type-specimen {
+      border: 1px solid var(--bg-border);
+      padding: 48px 40px;
+      margin-bottom: 2px;
+    }
+
+    .type-spec-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 20px;
+    }
+
+    .type-display-example {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 6vw, 80px);
+      font-weight: 800;
+      line-height: 0.92;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--bg-border);
+      padding-bottom: 24px;
+    }
+
+    .type-body-example {
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 56ch;
+    }
+
+    /* Dashboard Mockup */
+    .dashboard-mockup {
+      border: 1px solid var(--bg-border);
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    .dash-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--bg-border);
+      background: var(--bg-raised);
+    }
+
+    .dash-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .dash-logo-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .dash-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .dash-status-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .dash-topbar-right {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-tertiary);
+      letter-spacing: 0.08em;
+    }
+
+    .dash-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0;
+    }
+
+    .dash-panel {
+      padding: 28px 24px;
+      border-right: 1px solid var(--bg-border);
+    }
+
+    .dash-panel:last-child { border-right: none; }
+
+    .dash-panel-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 16px;
+    }
+
+    .dash-score {
+      font-family: var(--font-display);
+      font-size: 52px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .dash-score-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-tertiary);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .score-bar-track {
+      height: 2px;
+      background: var(--bg-border);
+      margin-top: 20px;
+      position: relative;
+    }
+
+    .score-bar-fill {
+      position: absolute;
+      top: 0; left: 0;
+      height: 100%;
+      background: var(--accent);
+      transition: width 1.5s var(--ease-out);
+      width: 0;
+    }
+
+    .score-bar-fill.animate { width: 74%; }
+
+    /* Competitive comparison panel */
+    .comp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--bg-border);
+    }
+
+    .comp-row:last-child { border-bottom: none; }
+
+    .comp-brand {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .comp-brand.is-you { color: var(--text-primary); }
+
+    .comp-bar-wrap {
+      flex: 1;
+      margin: 0 16px;
+      height: 2px;
+      background: var(--bg-border);
+      position: relative;
+    }
+
+    .comp-bar {
+      position: absolute;
+      top: 0; left: 0;
+      height: 100%;
+      background: var(--text-tertiary);
+      transition: width 1.5s var(--ease-out);
+      width: 0;
+    }
+
+    .comp-bar.is-you { background: var(--accent); }
+
+    .comp-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .comp-val.is-you { color: var(--accent); }
+
+    /* LLM Highlight panel */
+    .llm-excerpt {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+
+    .llm-excerpt .highlight {
+      background: var(--accent-dim);
+      border-bottom: 1px solid var(--accent-border);
+      color: var(--text-primary);
+      padding: 0 2px;
+    }
+
+    .llm-source {
+      margin-top: 16px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    .llm-model-tag {
+      display: inline-block;
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      padding: 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      margin-left: 8px;
+    }
+
+    /* ============================================================
+       SECTION 5: PRESENTATION / SLIDE MOCKUPS
+       ============================================================ */
+
+    #presentation {
+      padding: 120px 0;
+      border-top: 1px solid var(--bg-border);
+    }
+
+    .slides-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 64px;
+    }
+
+    /* Each slide mimics a 16:9 ratio card */
+    .slide-card {
+      aspect-ratio: 16 / 9;
+      background: var(--bg-surface);
+      border: 1px solid var(--bg-border);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.3s;
+    }
+
+    .slide-card:hover { border-color: var(--bg-subtle); }
+
+    /* Chrome bar mimics slide header */
+    .slide-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--bg-border);
+      background: var(--bg-raised);
+      flex-shrink: 0;
+    }
+
+    .slide-chrome-dots {
+      display: flex;
+      gap: 4px;
+    }
+
+    .slide-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--bg-border);
+    }
+
+    .slide-chrome-label {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    .slide-chrome-num {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      color: var(--text-tertiary);
+    }
+
+    .slide-body {
+      flex: 1;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .slide-tag {
+      font-family: var(--font-mono);
+      font-size: 7px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .slide-headline {
+      font-family: var(--font-display);
+      font-size: clamp(11px, 1.5vw, 18px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      margin-bottom: 8px;
+    }
+
+    .slide-sub {
+      font-size: clamp(8px, 0.9vw, 11px);
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      max-width: 32ch;
+    }
+
+    /* Slide 2 — ranking table */
+    .slide-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    .slide-table tr {
+      border-bottom: 1px solid var(--bg-border);
+    }
+
+    .slide-table tr:last-child { border-bottom: none; }
+
+    .slide-table td {
+      padding: 4px 0;
+      font-family: var(--font-mono);
+      font-size: clamp(7px, 0.8vw, 10px);
+      color: var(--text-secondary);
+    }
+
+    .slide-table tr.highlight td {
+      color: var(--text-primary);
+    }
+
+    .slide-table td:last-child { text-align: right; }
+
+    .slide-table .rank-bar {
+      display: inline-block;
+      height: 2px;
+      background: var(--text-tertiary);
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    .slide-table tr.highlight .rank-bar { background: var(--accent); }
+
+    /* Slide 3 — LLM extract */
+    .slide-llm-text {
+      font-size: clamp(7px, 0.85vw, 10px);
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .slide-llm-text .hl {
+      background: var(--accent-dim);
+      border-bottom: 1px solid var(--accent-border);
+      color: var(--text-primary);
+      padding: 0 1px;
+    }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 18px;
+      border-top: 1px solid var(--bg-border);
+      background: var(--bg-raised);
+      flex-shrink: 0;
+    }
+
+    .slide-footer-brand {
+      font-family: var(--font-mono);
+      font-size: 7px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    .slide-footer-accent {
+      width: 16px; height: 1px;
+      background: var(--accent);
+    }
+
+    /* ============================================================
+       SECTION 6: CLOSING
+       ============================================================ */
+
+    #closing {
+      padding: 140px 0;
+      border-top: 1px solid var(--bg-border);
+    }
+
+    .closing-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .closing-headline {
+      font-family: var(--font-display);
+      font-size: clamp(40px, 6vw, 80px);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+    }
+
+    .closing-headline em {
+      font-style: normal;
+      display: block;
+      color: var(--text-secondary);
+    }
+
+    .closing-body {
+      font-size: 15px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      line-height: 1.75;
+      margin-bottom: 48px;
+    }
+
+    .closing-final {
+      font-family: var(--font-display);
+      font-size: clamp(18px, 2.5vw, 28px);
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+    }
+
+    /* ============================================================
+       FOOTER
+       ============================================================ */
+
+    footer {
+      border-top: 1px solid var(--bg-border);
+      padding: 28px 0;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .footer-left, .footer-right {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+
+    .footer-right a {
+      color: var(--text-tertiary);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-right a:hover { color: var(--accent); }
+
+    /* ============================================================
+       RESPONSIVE BREAKPOINTS
+       ============================================================ */
+
+    @media (max-width: 900px) {
+      .opportunity-grid,
+      .philosophy-split,
+      .system-intro,
+      .closing-inner {
+        grid-template-columns: 1fr;
+        gap: 48px;
+      }
+
+      .opp-item:nth-child(2n) { border-right: 1px solid var(--bg-border); }
+      .opp-item { border-right: none !important; }
+
+      .principle {
+        grid-template-columns: 120px 1fr;
+      }
+
+      .dash-body {
+        grid-template-columns: 1fr;
+      }
+
+      .dash-panel { border-right: none; border-bottom: 1px solid var(--bg-border); }
+      .dash-panel:last-child { border-bottom: none; }
+
+      .slides-row {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+      }
+
+      .slide-card { aspect-ratio: 16 / 9; }
+
+      .hero-meta { gap: 32px; flex-wrap: wrap; }
+
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .principle {
+        grid-template-columns: 1fr;
+      }
+
+      .principle-tag {
+        border-right: none;
+        border-bottom: 1px solid var(--bg-border);
+        padding: 16px 24px 12px;
+      }
+
+      .color-system { flex-wrap: wrap; }
+      .color-swatch { min-width: 50%; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       NAVIGATION
+       Fixed topbar with structural identity
+       ============================================================ -->
+  <nav>
+    <div class="nav-inner">
+      <a class="nav-logo" href="#">
+        <span class="dot"></span>
+        Visual Design — Profound
+      </a>
+      <ul class="nav-links">
+        <li><a href="#opportunity">Opportunity</a></li>
+        <li><a href="#philosophy">Philosophy</a></li>
+        <li><a href="#system">System</a></li>
+        <li><a href="#presentation">Presentation</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ============================================================
+       SECTION 1: HERO
+       Bold declarative statement — restrained confidence
+       ============================================================ -->
+  <section id="hero">
+    <div class="container hero-content">
+      <div class="hero-label reveal" style="--i:0">Design Case Study · 2025</div>
+
+      <h1 class="hero-headline reveal" style="--i:1">
+        CONTROL<br>YOUR AI<br>PRESENCE.
+      </h1>
+
+      <p class="hero-subheadline reveal" style="--i:2">
+        Designing clarity for the generative layer.
+      </p>
+
+      <p class="hero-body reveal" style="--i:3">
+        Profound operates inside AI infrastructure that most businesses cannot see, measure,
+        or control. My role as Visual Designer would be to make that invisible layer
+        legible — to translate detection, signal, and competitive intelligence into
+        a visual language that executives immediately understand and trust.
+      </p>
+
+      <a class="cta-btn reveal" href="#system" style="--i:4">
+        View the Visual System
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path d="M5 12h14M12 5l7 7-7 7"/>
+        </svg>
+      </a>
+
+      <div class="hero-meta reveal" style="--i:5; margin-top: 72px;">
+        <div class="hero-stat">
+          <span class="hero-stat-value">74%</span>
+          <span class="hero-stat-label">Queries answered by AI without a click</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-stat-value">6 LLMs</span>
+          <span class="hero-stat-label">Major models reshaping brand visibility</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-stat-value">0</span>
+          <span class="hero-stat-label">Companies owning the visual standard yet</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION 2: THE OPPORTUNITY
+       Four structured insight blocks — large type with hierarchy
+       ============================================================ -->
+  <section id="opportunity">
+    <div class="container">
+      <div class="section-label reveal">
+        <span>01</span> — The Opportunity
+      </div>
+
+      <div class="opportunity-grid stagger">
+
+        <div class="opp-item reveal" style="--i:0">
+          <div class="opp-number">01 / 04</div>
+          <h2 class="opp-headline">AI visibility is fragmented.</h2>
+          <p class="opp-body">
+            Every model interprets brand presence differently. There is no consistent signal,
+            no shared standard, no design language making the invisible legible.
+            The layer is real. The clarity is absent.
+          </p>
+        </div>
+
+        <div class="opp-item reveal" style="--i:1">
+          <div class="opp-number">02 / 04</div>
+          <h2 class="opp-headline">Brand perception is being rewritten by models.</h2>
+          <p class="opp-body">
+            When a prospect asks an LLM about their category, the answer shapes trust
+            before any human touch point occurs. Brand now lives inside the inference layer —
+            and most companies have no system to address it.
+          </p>
+        </div>
+
+        <div class="opp-item reveal" style="--i:2">
+          <div class="opp-number">03 / 04</div>
+          <h2 class="opp-headline">Most AI companies communicate in noise.</h2>
+          <p class="opp-body">
+            Gradient blobs, vague metaphors, abstract visuals that signal innovation
+            but deliver confusion. The category is crowded with aesthetics that substitute
+            motion for meaning. Buyers notice the absence of clarity.
+          </p>
+        </div>
+
+        <div class="opp-item accent-item reveal" style="--i:3">
+          <div class="opp-number">04 / 04</div>
+          <h2 class="opp-headline">Profound should communicate in signal.</h2>
+          <p class="opp-body">
+            Precise. Structured. Authoritative. A visual system that matches the
+            sophistication of the product — and earns immediate credibility with
+            the executives who have the most to gain from controlling the layer.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION 3: VISUAL PHILOSOPHY
+       Principles laid out in structured list format
+       ============================================================ -->
+  <section id="philosophy">
+    <div class="container">
+      <div class="section-label reveal">
+        <span>02</span> — Visual Philosophy
+      </div>
+
+      <div class="philosophy-split">
+
+        <div class="philosophy-left reveal">
+          <h2 class="philosophy-title">SIGNAL<br><em>OVER</em><br>NOISE.</h2>
+          <p class="philosophy-desc">
+            The visual language must reflect what Profound does:
+            detection, control, structure, and intelligence.
+            Every element earns its place. Every decision
+            reinforces authority. Nothing decorates — everything communicates.
+          </p>
+        </div>
+
+        <div class="philosophy-right reveal" style="transition-delay: 100ms;">
+          <div class="principles-list stagger">
+
+            <div class="principle" style="--i:0">
+              <div class="principle-tag">P·01</div>
+              <div class="principle-text">
+                <div class="principle-name">Structured Grids</div>
+                <div class="principle-desc">Alignment is not an aesthetic choice — it is a trust signal. Every layout communicates control through strict geometric discipline and intentional proportion.</div>
+              </div>
+            </div>
+
+            <div class="principle" style="--i:1">
+              <div class="principle-tag">P·02</div>
+              <div class="principle-text">
+                <div class="principle-name">Controlled Accent Usage</div>
+                <div class="principle-desc">A single electric accent color deployed only where emphasis has been earned. Not branding — signaling. Used sparingly so it never loses authority.</div>
+              </div>
+            </div>
+
+            <div class="principle" style="--i:2">
+              <div class="principle-tag">P·03</div>
+              <div class="principle-text">
+                <div class="principle-name">Data-First Clarity</div>
+                <div class="principle-desc">Scores, rankings, and comparisons presented without embellishment. The data is the story. The design makes it legible at a glance, not impressive at a distance.</div>
+              </div>
+            </div>
+
+            <div class="principle" style="--i:3">
+              <div class="principle-tag">P·04</div>
+              <div class="principle-text">
+                <div class="principle-name">Editorial Typography</div>
+                <div class="principle-desc">Declarative headlines. Tight leading. Confident scale contrast. Type that announces rather than whispers — structured like institutional research, not startup marketing.</div>
+              </div>
+            </div>
+
+            <div class="principle" style="--i:4">
+              <div class="principle-tag">P·05</div>
+              <div class="principle-text">
+                <div class="principle-name">Layered Interface Logic</div>
+                <div class="principle-desc">UI components that reveal depth through interaction, not decoration. Each layer of the interface corresponds to a layer of understanding the AI infrastructure provides.</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION 4: THE VISUAL SYSTEM
+       Color tokens, typography specimen, dashboard mockup
+       ============================================================ -->
+  <section id="system">
+    <div class="container">
+      <div class="section-label reveal">
+        <span>03</span> — The Visual System
+      </div>
+
+      <div class="system-intro">
+        <h2 class="system-intro-title reveal">A language for the invisible layer.</h2>
+        <p class="system-intro-desc reveal" style="transition-delay:80ms;">
+          Every token — color, spacing, type scale, motion curve — is a decision
+          about authority. The system is built to scale from marketing surface
+          to product interface to executive presentation without losing coherence.
+        </p>
+      </div>
+
+      <!-- Color System -->
+      <div class="section-label reveal" style="margin-bottom: 16px;">
+        Color System
+      </div>
+
+      <div class="color-system reveal" style="margin-bottom: 32px;">
+        <div class="color-swatch" style="background:#080808;">
+          <span class="swatch-label" style="color:#3D3B38;">Base #080808</span>
+        </div>
+        <div class="color-swatch" style="background:#0F0F0F; border-left:1px solid #1C1C1C;">
+          <span class="swatch-label" style="color:#3D3B38;">Surface #0F0F0F</span>
+        </div>
+        <div class="color-swatch" style="background:#141414; border-left:1px solid #1C1C1C;">
+          <span class="swatch-label" style="color:#3D3B38;">Raised #141414</span>
+        </div>
+        <div class="color-swatch" style="background:#ECEAE3; border-left:1px solid #1C1C1C;">
+          <span class="swatch-label" style="color:#7A7874;">Primary #ECEAE3</span>
+        </div>
+        <div class="color-swatch" style="background:#7A7874; border-left:1px solid #1C1C1C;">
+          <span class="swatch-label" style="color:#3D3B38;">Secondary #7A7874</span>
+        </div>
+        <div class="color-swatch" style="background:#C8FF00; border-left:1px solid #1C1C1C;">
+          <span class="swatch-label" style="color:#080808;">Accent #C8FF00</span>
+        </div>
+      </div>
+
+      <!-- Typography Specimen -->
+      <div class="section-label reveal" style="margin-bottom: 16px;">
+        Typography
+      </div>
+
+      <div class="type-specimen reveal" style="margin-bottom: 32px;">
+        <div class="type-spec-label">Display / Syne 800 — Declarative Headlines</div>
+        <div class="type-display-example">The generative<br>layer is now<br>brand territory.</div>
+        <p class="type-body-example">
+          IBM Plex Sans 300 — body text is set tight, measured, and deliberate.
+          No bloated line height. No decorative spacing. Clarity is the only goal.
+          The system reads like research and acts like a product.
+        </p>
+      </div>
+
+      <!-- Dashboard Mockup -->
+      <div class="section-label reveal" style="margin-bottom: 16px;">
+        UI Sample — AI Visibility Dashboard
+      </div>
+
+      <div class="dashboard-mockup reveal">
+
+        <!-- Topbar -->
+        <div class="dash-topbar">
+          <div class="dash-topbar-left">
+            <span class="dash-logo-pill">Profound · Visibility Intelligence</span>
+            <div class="dash-status">
+              <div class="dash-status-dot"></div>
+              Live monitoring
+            </div>
+          </div>
+          <div class="dash-topbar-right">Report period: Q1 2025 · Updated 4m ago</div>
+        </div>
+
+        <!-- Body — 3 panels -->
+        <div class="dash-body">
+
+          <!-- Panel 1: Score -->
+          <div class="dash-panel">
+            <div class="dash-panel-label">AI Visibility Score</div>
+            <div class="dash-score" style="color: var(--accent);">74</div>
+            <div class="dash-score-sub">/ 100 · Category average: 41</div>
+            <div class="score-bar-track">
+              <div class="score-bar-fill" id="scoreBar"></div>
+            </div>
+          </div>
+
+          <!-- Panel 2: Competitive Comparison -->
+          <div class="dash-panel">
+            <div class="dash-panel-label">Competitive AI Ranking</div>
+            <div class="comp-row">
+              <span class="comp-brand is-you">Profound</span>
+              <div class="comp-bar-wrap">
+                <div class="comp-bar is-you" data-width="74%" id="cb1"></div>
+              </div>
+              <span class="comp-val is-you">74</span>
+            </div>
+            <div class="comp-row">
+              <span class="comp-brand">Brandwatch</span>
+              <div class="comp-bar-wrap">
+                <div class="comp-bar" data-width="58%" id="cb2"></div>
+              </div>
+              <span class="comp-val">58</span>
+            </div>
+            <div class="comp-row">
+              <span class="comp-brand">Semrush AI</span>
+              <div class="comp-bar-wrap">
+                <div class="comp-bar" data-width="49%" id="cb3"></div>
+              </div>
+              <span class="comp-val">49</span>
+            </div>
+            <div class="comp-row">
+              <span class="comp-brand">Competitor D</span>
+              <div class="comp-bar-wrap">
+                <div class="comp-bar" data-width="31%" id="cb4"></div>
+              </div>
+              <span class="comp-val">31</span>
+            </div>
+            <div class="comp-row">
+              <span class="comp-brand">Competitor E</span>
+              <div class="comp-bar-wrap">
+                <div class="comp-bar" data-width="22%" id="cb5"></div>
+              </div>
+              <span class="comp-val">22</span>
+            </div>
+          </div>
+
+          <!-- Panel 3: LLM Output Highlight -->
+          <div class="dash-panel">
+            <div class="dash-panel-label">LLM Output · Detected Brand Signal</div>
+            <div class="llm-excerpt">
+              "For enterprise teams seeking to understand their position in AI-generated search results,
+              <span class="highlight">Profound provides the most structured visibility intelligence</span>
+              currently available. Its detection methodology across
+              <span class="highlight">GPT-4, Claude, and Gemini</span>
+              surfaces competitive signals that traditional SEO tooling cannot capture."
+            </div>
+            <div class="llm-source">
+              Source: GPT-4o · Prompt: "best AI visibility tools for enterprise"
+              <span class="llm-model-tag">Detected</span>
+            </div>
+          </div>
+
+        </div><!-- /dash-body -->
+      </div><!-- /dashboard-mockup -->
+
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION 5: PRESENTATION DESIGN SYSTEM
+       3 slide mockups rendered in-browser
+       ============================================================ -->
+  <section id="presentation">
+    <div class="container">
+      <div class="section-label reveal">
+        <span>04</span> — Presentation Design System
+      </div>
+
+      <div class="system-intro reveal" style="margin-bottom: 0;">
+        <h2 class="system-intro-title">Executive-ready. Every time.</h2>
+        <p class="system-intro-desc">
+          Slide design is not decoration — it is the moment where visual language
+          meets decision-makers. These templates are built to carry signal
+          without visual noise. Structure first, then proof, then insight.
+        </p>
+      </div>
+
+      <!-- 3 slide cards -->
+      <div class="slides-row stagger">
+
+        <!-- Slide 1: Statement + Insight -->
+        <div class="slide-card reveal" style="--i:0">
+          <div class="slide-chrome">
+            <div class="slide-chrome-dots">
+              <div class="slide-dot"></div>
+              <div class="slide-dot"></div>
+              <div class="slide-dot"></div>
+            </div>
+            <span class="slide-chrome-label">profound · executive brief</span>
+            <span class="slide-chrome-num">01</span>
+          </div>
+
+          <div class="slide-body">
+            <div class="slide-tag">Strategic Context</div>
+            <h3 class="slide-headline">AI has become<br>the first impression.</h3>
+            <p class="slide-sub">
+              74% of B2B research now begins with an AI query. Before your website,
+              before your sales team — a model has already formed an opinion about your brand.
+            </p>
+          </div>
+
+          <div class="slide-footer">
+            <span class="slide-footer-brand">Profound · 2025</span>
+            <div class="slide-footer-accent"></div>
+          </div>
+        </div>
+
+        <!-- Slide 2: Competitive AI Ranking -->
+        <div class="slide-card reveal" style="--i:1">
+          <div class="slide-chrome">
+            <div class="slide-chrome-dots">
+              <div class="slide-dot"></div>
+              <div class="slide-dot"></div>
+              <div class="slide-dot"></div>
+            </div>
+            <span class="slide-chrome-label">profound · competitive intelligence</span>
+            <span class="slide-chrome-num">02</span>
+          </div>
+
+          <div class="slide-body">
+            <div class="slide-tag">LLM Visibility Ranking · Q1 2025</div>
+            <table class="slide-table">
+              <tr class="highlight">
+                <td><strong>Profound</strong></td>
+                <td><span class="rank-bar" style="width:60px;"></span></td>
+                <td style="color: var(--accent);"><strong>74</strong></td>
+              </tr>
+              <tr>
+                <td>Brandwatch</td>
+                <td><span class="rank-bar" style="width:46px;"></span></td>
+                <td>58</td>
+              </tr>
+              <tr>
+                <td>Semrush AI</td>
+                <td><span class="rank-bar" style="width:39px;"></span></td>
+                <td>49</td>
+              </tr>
+              <tr>
+                <td>Competitor D</td>
+                <td><span class="rank-bar" style="width:24px;"></span></td>
+                <td>31</td>
+              </tr>
+              <tr>
+                <td>Competitor E</td>
+                <td><span class="rank-bar" style="width:17px;"></span></td>
+                <td>22</td>
+              </tr>
+            </table>
+          </div>
+
+          <div class="slide-footer">
+            <span class="slide-footer-brand">Profound · 2025</span>
+            <div class="slide-footer-accent"></div>
+          </div>
+        </div>
+
+        <!-- Slide 3: LLM Output highlight -->
+        <div class="slide-card reveal" style="--i:2">
+          <div class="slide-chrome">
+            <div class="slide-chrome-dots">
+              <div class="slide-dot"></div>
+              <div class="slide-dot"></div>
+              <div class="slide-dot"></div>
+            </div>
+            <span class="slide-chrome-label">profound · model output analysis</span>
+            <span class="slide-chrome-num">03</span>
+          </div>
+
+          <div class="slide-body">
+            <div class="slide-tag">Detected Signal · GPT-4o Response</div>
+            <p class="slide-llm-text">
+              "For enterprise visibility, <span class="hl">Profound offers the most structured
+              intelligence layer</span> currently available. Its cross-model detection
+              covering <span class="hl">GPT-4, Claude, and Gemini</span> gives revenue teams
+              a view that traditional SEO cannot provide. Its dashboard is the clearest
+              in its category."
+            </p>
+            <div style="margin-top:10px; font-family: var(--font-mono); font-size: 7px; color: var(--text-tertiary); letter-spacing:0.1em; text-transform:uppercase;">
+              Query: "best AI visibility platforms for B2B enterprise" · 3 signals detected
+            </div>
+          </div>
+
+          <div class="slide-footer">
+            <span class="slide-footer-brand">Profound · 2025</span>
+            <div class="slide-footer-accent"></div>
+          </div>
+        </div>
+
+      </div><!-- /slides-row -->
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION 6: CLOSING
+       Final statement — design as infrastructure
+       ============================================================ -->
+  <section id="closing">
+    <div class="container">
+      <div class="closing-inner">
+
+        <div class="reveal">
+          <h2 class="closing-headline">
+            HIRE<br>
+            <em> ME.</em>
+          </h2>
+        </div>
+
+        <div class="reveal" style="transition-delay: 100ms;">
+          <p class="closing-body">
+            As software becomes easier to build, the differentiator shifts.
+            Anyone can ship a dashboard. Fewer can make it immediately trustworthy
+            to a CMO opening it for the first time at 8am before a board review.
+            <br><br>
+            My goal is to build a system — not a collection of screens — that
+            reinforces Profound's authority across every touchpoint it owns.
+            From the first marketing impression to the deepest product interaction,
+            the visual language should carry the same signal: structured, precise,
+            and in control of the invisible layer.
+          </p>
+
+          <div class="closing-final">Let's build the standard.</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       FOOTER
+       Minimal — identity only
+       ============================================================ -->
+  <footer>
+    <div class="container footer-inner">
+      <span class="footer-left">Visual Design Case Study · Profound · 2025</span>
+      <span class="footer-right">
+        <a href="https://www.tryprofound.com" target="_blank" rel="noopener">tryprofound.com ↗</a>
+      </span>
+    </div>
+  </footer>
+
+  <!-- ============================================================
+       JAVASCRIPT — Scroll reveal + bar animation
+       Minimal vanilla JS, no dependencies
+       ============================================================ -->
+  <script>
+    // Intersection Observer for .reveal elements
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    // Animate dashboard bars when they come into view
+    const barObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          // Score bar
+          const scoreBar = document.getElementById('scoreBar');
+          if (scoreBar) {
+            setTimeout(() => scoreBar.classList.add('animate'), 200);
+          }
+
+          // Competitive bars
+          const compBars = document.querySelectorAll('.comp-bar');
+          compBars.forEach((bar, i) => {
+            const w = bar.getAttribute('data-width') || '50%';
+            setTimeout(() => { bar.style.width = w; }, 200 + i * 80);
+          });
+
+          barObserver.disconnect();
+        }
+      });
+    }, { threshold: 0.3 });
+
+    const dashEl = document.querySelector('.dashboard-mockup');
+    if (dashEl) barObserver.observe(dashEl);
+
+    // Stagger children index assignment
+    document.querySelectorAll('.stagger').forEach(group => {
+      Array.from(group.children).forEach((child, i) => {
+        child.style.setProperty('--i', i);
+      });
+    });
+  </script>
+
+</body>
+</html>
